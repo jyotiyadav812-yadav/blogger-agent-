@@ -1,1 +1,180 @@
-# blogger-agent-
+# Blogger Agent (Python)
+
+A simple Python project that automatically creates **one Hinglish blog post per day** (AI tools, tech news, and student career tips for an Indian audience) and publishes it to your **Blogger** blog.
+
+It works locally first. Later you can push it to GitHub and run it daily with GitHub Actions.
+
+## Features
+
+- Finds a fresh trending topic (Google Trends India RSS + Google News RSS, no API key)
+- Filters topics to your niche (editable keyword list in `config.py`)
+- Writes original Hinglish blog content using Groq API
+- Fetches a relevant image from Pixabay (optional if no image found)
+- Publishes to Blogger via Blogger API v3 (OAuth 2.0 Desktop flow)
+- Supports:
+  - `--dry-run` (generate + save HTML only, no publish)
+  - `--draft` (publish as Blogger draft)
+- Saves generated post HTML in `output/`
+- Tracks used topics in `used_topics.json` to avoid repeats
+
+## Project structure
+
+```text
+.
+├── main.py
+├── config.py
+├── topic_finder.py
+├── blog_writer.py
+├── image_fetcher.py
+├── blogger_publisher.py
+├── used_topics.json            # auto-created after successful publish
+├── output/                     # generated HTML + metadata
+├── requirements.txt
+├── .env.example
+├── .gitignore
+├── README.md
+└── .github/workflows/daily.yml # template for later
+```
+
+## 1) Setup (local)
+
+### Prerequisites
+- Python 3.10+ installed
+- A Blogger blog
+- A Groq API key
+- A Pixabay API key
+- A Google Cloud project with Blogger API enabled (for OAuth publishing)
+
+### Install
+
+```bash
+python -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+## 2) Create your `.env`
+
+Copy the example file and fill your values:
+
+```bash
+cp .env.example .env
+```
+
+Then edit `.env`:
+
+- `GROQ_API_KEY` = your Groq API key
+- `GROQ_MODEL` = model name (example: `llama-3.1-8b-instant`)
+- `PIXABAY_API_KEY` = your Pixabay API key
+- `BLOG_ID` = your Blogger blog ID
+- `NICHE` = your niche text (optional, already has a default)
+
+### Optional (for better topic search fallback)
+- `GOOGLE_API_KEY`
+- `GOOGLE_CX` (Google Custom Search Engine ID)
+
+If both are set, `topic_finder.py` can also use Google Custom Search API.
+
+## 3) Blogger OAuth setup (one-time)
+
+This project uses **OAuth Desktop app flow**.
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create/select a project
+3. Enable **Blogger API v3**
+4. Configure OAuth consent screen (add your Google account as test user if in testing mode)
+5. Create OAuth credentials: **OAuth client ID** -> **Desktop app**
+6. Download the JSON file
+7. Save it in this project folder as:
+
+```text
+client_secret.json
+```
+
+On the first run, a browser window will open for login/permission.  
+After that, a `token.json` file will be created and reused automatically.
+
+## 4) Run locally
+
+### Dry run (recommended first)
+Generates the post and saves HTML in `output/`, but **does not publish**:
+
+```bash
+python main.py --dry-run
+```
+
+### Publish as draft
+Publishes to Blogger as a draft:
+
+```bash
+python main.py --draft
+```
+
+### Publish live
+Publishes a live post:
+
+```bash
+python main.py
+```
+
+## Output files
+
+For each run, the app saves files in `output/`:
+- `YYYYMMDD_HHMMSS_topic-slug.html` (previewable HTML)
+- `YYYYMMDD_HHMMSS_topic-slug.json` (metadata like title, labels, topic source)
+
+## How topic selection works
+
+`topic_finder.py` tries sources in this order:
+
+1. Google Trends daily trending RSS for India (`geo=IN`)
+2. Google News RSS (India)
+3. Google News RSS search for niche fallback queries (max 2 searches/run)
+4. Google Custom Search API (only if `GOOGLE_API_KEY` and `GOOGLE_CX` are set)
+5. Groq fallback topic suggestion
+
+It also:
+- filters topics using `NICHE_KEYWORDS` in `config.py`
+- skips topics already saved in `used_topics.json`
+- saves a topic to history after a successful publish
+
+## Customization
+
+- Edit niche keywords in `config.py` (`NICHE_KEYWORDS`)
+- Edit fallback queries in `config.py` (`FALLBACK_SEARCH_QUERIES`)
+- Change writing style/length rules in `blog_writer.py`
+- Change post structure in `blog_writer.py` prompt
+
+## GitHub Actions (later)
+
+A workflow template is included at:
+- `.github/workflows/daily.yml`
+
+When you push to GitHub, add repository secrets (Settings -> Secrets and variables -> Actions), for example:
+- `GROQ_API_KEY`
+- `GROQ_MODEL`
+- `PIXABAY_API_KEY`
+- `BLOG_ID`
+- `GOOGLE_API_KEY` (optional)
+- `GOOGLE_CX` (optional)
+- `BLOGGER_CLIENT_SECRET_JSON` (contents of `client_secret.json`)
+- `BLOGGER_TOKEN_JSON` (contents of `token.json` after first local auth)
+
+The workflow template shows how to restore those files at runtime.
+
+## Notes / Troubleshooting
+
+- If Blogger auth fails, delete `token.json` and run again.
+- If no image is found, the post still gets generated/published.
+- If Groq returns bad JSON, the app retries automatically.
+- Do **not** commit `.env`, `client_secret.json`, or `token.json`.
+
+## Beginner tip
+
+Start with:
+
+```bash
+python main.py --dry-run
+```
+
+Check the generated HTML in `output/`, then try `--draft`, then publish live.

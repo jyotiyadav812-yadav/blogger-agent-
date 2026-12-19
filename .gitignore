@@ -1,1 +1,11 @@
 .env
+client_secret.json
+token.json
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Generated local outputs (keep folder via .gitkeep)
+output/*.html
+output/*.json
