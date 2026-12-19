@@ -123,6 +123,17 @@ For each run, the app saves files in `output/`:
 - `YYYYMMDD_HHMMSS_topic-slug.html` (previewable HTML)
 - `YYYYMMDD_HHMMSS_topic-slug.json` (metadata like title, labels, topic source)
 
+## Portfolio link rule (important)
+
+This project supports adding your portfolio link automatically:
+
+- `PORTFOLIO_URL` = your portfolio link
+- `PORTFOLIO_LINK_RULE=odd` means **1st, 3rd, 5th... posts** will include the link
+- `PORTFOLIO_LINK_RULE=even` means **2nd, 4th, 6th... posts** will include the link
+
+The app tracks publish count in `post_stats.json` (created after a successful publish).  
+For GitHub Actions, the workflow commits `post_stats.json` and `used_topics.json` back to the repo so the next run knows the correct post number.
+
 ## How topic selection works
 
 `topic_finder.py` tries sources in this order:

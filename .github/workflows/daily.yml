@@ -1,17 +1,23 @@
 name: Daily Blogger Agent
 
-# This workflow is a TEMPLATE for later.
-# It is scheduled to run daily, but you can also run it manually.
+# Scheduled to publish 2 posts today (IST 1:00 PM and 7:00 PM) and then stop.
+# You can also run it manually anytime with "Run workflow".
 
 on:
   schedule:
-    # 03:30 UTC daily (09:00 IST). Change as you like.
-    - cron: "30 3 * * *"
+    # GitHub Actions cron uses UTC.
+    # 13:00 IST = 07:30 UTC
+    # 19:00 IST = 13:30 UTC
+    # Date is locked to 2026-12-19 (today) so it runs only today.
+    - cron: "30 7 19 12 *"
+    - cron: "30 13 19 12 *"
   workflow_dispatch:
 
 jobs:
   publish-post:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repo
@@ -37,6 +43,9 @@ jobs:
           NICHE=AI tools, technology news, and student career tips for an Indian audience
           GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}
           GOOGLE_CX=${{ secrets.GOOGLE_CX }}
+          PORTFOLIO_URL=https://my-portfolio-portfolio-psi.vercel.app/
+          PORTFOLIO_LINK_RULE=odd
+          PORTFOLIO_LINK_TEXT=Mera Portfolio Dekho
           EOF
 
       # Save OAuth files from secrets (recommended for GitHub Actions)
@@ -52,6 +61,20 @@ jobs:
 
       - name: Run Blogger Agent
         run: python main.py
+
+      # Save history so next run knows which post number it is (1st gets portfolio link, 2nd doesn't)
+      - name: Commit updated post history
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add used_topics.json post_stats.json || true
+          if git diff --staged --quiet; then
+            echo "No history changes to commit."
+          else
+            git commit -m "Update blog post history [skip ci]"
+            git push
+          fi
 
       # Optional: upload generated output as workflow artifact for debugging
       - name: Upload output artifacts

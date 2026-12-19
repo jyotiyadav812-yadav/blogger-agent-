@@ -101,8 +101,54 @@ def save_output_files(post: Dict[str, Any], topic: Dict[str, str], final_html: s
     return html_path
 
 
-def build_final_html(post: Dict[str, Any]) -> str:
-    """Fetch image (optional) and prepend it to the post HTML."""
+def load_post_stats() -> Dict[str, Any]:
+    """Load simple publish counters (used for portfolio-link rotation)."""
+    path = config.POST_STATS_FILE
+    if not path.exists():
+        return {"total_published": 0, "history": []}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            data.setdefault("total_published", 0)
+            data.setdefault("history", [])
+            return data
+    except Exception:
+        pass
+    return {"total_published": 0, "history": []}
+
+
+def save_post_stats(stats: Dict[str, Any]) -> None:
+    """Persist publish counters to disk."""
+    config.POST_STATS_FILE.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def should_include_portfolio_link(next_post_number: int) -> bool:
+    """Decide whether this post should include the portfolio link."""
+    rule = (config.PORTFOLIO_LINK_RULE or "odd").lower().strip()
+    if not config.PORTFOLIO_URL:
+        return False
+    if rule == "all":
+        return True
+    if rule == "none":
+        return False
+    if rule == "even":
+        return next_post_number % 2 == 0
+    # default: odd (1st, 3rd, 5th...)
+    return next_post_number % 2 == 1
+
+
+def build_portfolio_html() -> str:
+    """Small CTA block with portfolio link."""
+    url = config.PORTFOLIO_URL.strip()
+    text = (config.PORTFOLIO_LINK_TEXT or "Mera Portfolio Dekho").strip()
+    return (
+        f'\n<hr />\n<p><strong>About the Author:</strong> '
+        f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a></p>\n'
+    )
+
+
+def build_final_html(post: Dict[str, Any], *, include_portfolio_link: bool = False) -> str:
+    """Fetch image (optional) and build final HTML body for Blogger."""
     keyword = post.get("image_keyword") or post.get("title") or "technology India"
     alt_text = post.get("title") or "Blog image"
 
@@ -114,6 +160,9 @@ def build_final_html(post: Dict[str, Any]) -> str:
         logging.getLogger(__name__).warning("Image fetch step failed (%s). Continuing without image.", e)
 
     body_html = post.get("content_html", "").strip()
+    if include_portfolio_link:
+        body_html += build_portfolio_html()
+
     if image_html:
         return image_html + "\n" + body_html
     return body_html
@@ -145,9 +194,19 @@ def run(*, dry_run: bool = False, draft: bool = False) -> int:
     post = generate_blog_post(topic)
     logger.info("Post generated: %s", post["title"])
 
-    # 3) Add image + save locally
+    # 3) Add image + portfolio link (based on post count) + save locally
     logger.info("Step 3/4: Fetching image and saving output files...")
-    final_html = build_final_html(post)
+    stats = load_post_stats()
+    next_post_number = int(stats.get("total_published", 0)) + 1
+    include_portfolio_link = should_include_portfolio_link(next_post_number)
+    logger.info(
+        "Portfolio link for this post: %s (post #%d, rule=%s)",
+        "YES" if include_portfolio_link else "NO",
+        next_post_number,
+        config.PORTFOLIO_LINK_RULE,
+    )
+
+    final_html = build_final_html(post, include_portfolio_link=include_portfolio_link)
     html_path = save_output_files(post, topic, final_html)
     logger.info("Saved HTML preview: %s", html_path)
 
@@ -169,6 +228,24 @@ def run(*, dry_run: bool = False, draft: bool = False) -> int:
         )
         # Save topic only after a successful publish/draft publish
         save_used_topic(topic_obj)
+
+        # Update publish counter (used for portfolio-link rotation: 1st yes, 2nd no, etc.)
+        stats["total_published"] = int(stats.get("total_published", 0)) + 1
+        history = stats.get("history", [])
+        if not isinstance(history, list):
+            history = []
+        history.append({
+            "post_number": stats["total_published"],
+            "title": post.get("title"),
+            "url": result.get("url", ""),
+            "id": result.get("id", ""),
+            "status": result.get("status", ""),
+            "included_portfolio_link": include_portfolio_link,
+            "published_at": datetime.now().isoformat(),
+        })
+        stats["history"] = history[-100:]
+        save_post_stats(stats)
+        logger.info("Updated post stats: %s (total_published=%s)", config.POST_STATS_FILE, stats["total_published"])
 
         status = result.get("status", "UNKNOWN")
         post_url = result.get("url", "")

@@ -34,6 +34,8 @@ BLOG_ID = os.getenv("BLOG_ID", "").strip()
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "").strip()
 GOOGLE_CX = os.getenv("GOOGLE_CX", "").strip()
 
+
+
 # Niche text (can be edited in .env)
 NICHE = os.getenv(
     "NICHE",
@@ -112,6 +114,13 @@ FALLBACK_SEARCH_QUERIES: List[str] = [
 TARGET_WORDS_MIN = 700
 TARGET_WORDS_MAX = 1000
 MAX_TOPIC_HISTORY = 300  # keep used_topics.json from growing forever
+
+# Portfolio link to include in selected posts
+PORTFOLIO_URL = os.getenv("PORTFOLIO_URL", "https://my-portfolio-portfolio-psi.vercel.app/").strip()
+# "odd" = 1st,3rd,5th... posts get link; "even" = 2nd,4th...
+PORTFOLIO_LINK_RULE = os.getenv("PORTFOLIO_LINK_RULE", "odd").strip().lower()
+PORTFOLIO_LINK_TEXT = os.getenv("PORTFOLIO_LINK_TEXT", "Mera Portfolio Dekho").strip()
+POST_STATS_FILE = BASE_DIR / "post_stats.json"
 
 
 def ensure_directories() -> None:
