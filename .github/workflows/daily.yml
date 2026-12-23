@@ -39,12 +39,16 @@ jobs:
           GROQ_MODEL=${{ secrets.GROQ_MODEL }}
           PIXABAY_API_KEY=${{ secrets.PIXABAY_API_KEY }}
           BLOG_ID=${{ secrets.BLOG_ID }}
+          BLOGGER_BLOG_ID=${{ secrets.BLOGGER_BLOG_ID }}
           NICHE=AI tools, technology news, and student career tips for an Indian audience
           GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}
           GOOGLE_CX=${{ secrets.GOOGLE_CX }}
           GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN=${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          CLIENT_ID=${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET=${{ secrets.CLIENT_SECRET }}
+          REFRESH_TOKEN=${{ secrets.REFRESH_TOKEN }}
           PORTFOLIO_URL=https://my-portfolio-portfolio-psi.vercel.app/
           PORTFOLIO_LINK_RULE=odd
           PORTFOLIO_LINK_TEXT=Mera Portfolio Dekho
