@@ -1,6 +1,6 @@
 name: Daily Blogger Agent
 
-# Scheduled to publish 2 posts today (IST 1:00 PM and 7:00 PM) and then stop.
+# Scheduled to publish 2 posts daily (IST 1:00 PM and 7:00 PM).
 # You can also run it manually anytime with "Run workflow".
 
 on:
@@ -8,9 +8,8 @@ on:
     # GitHub Actions cron uses UTC.
     # 13:00 IST = 07:30 UTC
     # 19:00 IST = 13:30 UTC
-    # Date is locked to 2026-12-19 (today) so it runs only today.
-    - cron: "30 7 19 12 *"
-    - cron: "30 13 19 12 *"
+    - cron: "30 7 * * *"
+    - cron: "30 13 * * *"
   workflow_dispatch:
 
 jobs:
@@ -43,6 +42,9 @@ jobs:
           NICHE=AI tools, technology news, and student career tips for an Indian audience
           GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}
           GOOGLE_CX=${{ secrets.GOOGLE_CX }}
+          GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN=${{ secrets.GOOGLE_REFRESH_TOKEN }}
           PORTFOLIO_URL=https://my-portfolio-portfolio-psi.vercel.app/
           PORTFOLIO_LINK_RULE=odd
           PORTFOLIO_LINK_TEXT=Mera Portfolio Dekho

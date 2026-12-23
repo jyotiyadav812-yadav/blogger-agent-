@@ -1,15 +1,16 @@
 """
 blogger_publisher.py
 
-Publishes posts to Blogger using Blogger API v3 + OAuth 2.0 (Desktop app flow).
+Publishes posts to Blogger using Blogger API v3.
 
-First run:
-- Reads client_secret.json
-- Opens browser for Google login/consent
-- Saves token.json
-
-Next runs:
-- Reuses token.json and auto-refreshes if expired
+Auth priority:
+1) .env OAuth credentials (no browser flow):
+   - GOOGLE_CLIENT_ID / CLIENT_ID
+   - GOOGLE_CLIENT_SECRET / CLIENT_SECRET
+   - GOOGLE_REFRESH_TOKEN / REFRESH_TOKEN
+   Uses google.oauth2.credentials.Credentials and refreshes via
+   https://oauth2.googleapis.com/token
+2) Fallback: client_secret.json + token.json browser flow (local/manual use)
 """
 
 from __future__ import annotations
@@ -30,18 +31,51 @@ logger = logging.getLogger(__name__)
 
 # Blogger scope: allows managing posts
 SCOPES = ["https://www.googleapis.com/auth/blogger"]
+TOKEN_URI = "https://oauth2.googleapis.com/token"
 
 
 class BloggerPublisherError(RuntimeError):
     """Raised when publishing to Blogger fails."""
 
 
-def _load_credentials(
+def _load_credentials_from_env() -> Optional[Credentials]:
+    """Build Credentials from .env (no browser flow) and refresh access token."""
+    client_id = getattr(config, "GOOGLE_CLIENT_ID", "").strip()
+    client_secret = getattr(config, "GOOGLE_CLIENT_SECRET", "").strip()
+    refresh_token = getattr(config, "GOOGLE_REFRESH_TOKEN", "").strip()
+
+    if not (client_id and client_secret and refresh_token):
+        return None
+
+    logger.info("Using Google OAuth credentials from .env (no browser flow).")
+    creds = Credentials(
+        token=None,
+        refresh_token=refresh_token,
+        token_uri=TOKEN_URI,
+        client_id=client_id,
+        client_secret=client_secret,
+        scopes=SCOPES,
+    )
+
+    try:
+        creds.refresh(Request())
+        logger.info("Access token refreshed successfully.")
+    except Exception as e:
+        raise BloggerPublisherError(
+            "Failed to refresh Google access token from .env credentials. "
+            "Check GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REFRESH_TOKEN (or CLIENT_ID/CLIENT_SECRET/REFRESH_TOKEN). "
+            f"Details: {e}"
+        ) from e
+
+    return creds
+
+
+def _load_credentials_from_files(
     client_secret_file: Path = config.CLIENT_SECRET_FILE,
     token_file: Path = config.TOKEN_FILE,
 ) -> Credentials:
     """
-    Load OAuth credentials from token.json, refresh if needed, or run browser flow.
+    Fallback: Load OAuth credentials from token.json, refresh if needed, or run browser flow.
     """
     creds: Optional[Credentials] = None
 
@@ -65,16 +99,13 @@ def _load_credentials(
     if not creds or not creds.valid:
         if not client_secret_file.exists():
             raise BloggerPublisherError(
-                f"Missing {client_secret_file.name}. Download your OAuth Desktop app JSON from Google Cloud "
-                f"and save it as '{client_secret_file.name}' in the project folder."
+                "Blogger auth not configured. Either set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN in .env "
+                "or provide client_secret.json/token.json for browser OAuth flow."
             )
 
-        logger.info("Starting OAuth browser flow (first-time setup)...")
+        logger.info("Starting OAuth browser flow (fallback)...")
         flow = InstalledAppFlow.from_client_secrets_file(str(client_secret_file), SCOPES)
-        # Opens a local server + browser window for consent
         creds = flow.run_local_server(port=0)
-
-        # Save token for future runs / GitHub Actions (as secret later)
         token_file.write_text(creds.to_json(), encoding="utf-8")
         logger.info("Saved OAuth token to %s", token_file)
 
@@ -83,10 +114,17 @@ def _load_credentials(
         try:
             token_file.write_text(creds.to_json(), encoding="utf-8")
         except Exception:
-            # Non-fatal
             pass
 
     return creds
+
+
+def _load_credentials() -> Credentials:
+    """Load credentials from env first, then fallback to local OAuth files."""
+    env_creds = _load_credentials_from_env()
+    if env_creds is not None:
+        return env_creds
+    return _load_credentials_from_files()
 
 
 def _get_blogger_service(creds: Credentials):
@@ -110,7 +148,7 @@ def publish_post(
     """
     blog_id = (blog_id or config.BLOG_ID).strip()
     if not blog_id:
-        raise BloggerPublisherError("BLOG_ID is missing in .env")
+        raise BloggerPublisherError("BLOG_ID (or BLOGGER_BLOG_ID) is missing in .env")
     if not title.strip():
         raise BloggerPublisherError("Post title is empty")
     if not content_html.strip():

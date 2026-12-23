@@ -27,7 +27,13 @@ load_dotenv(BASE_DIR / ".env")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "").strip()
-BLOG_ID = os.getenv("BLOG_ID", "").strip()
+# Support both names
+BLOG_ID = (os.getenv("BLOG_ID", "") or os.getenv("BLOGGER_BLOG_ID", "")).strip()
+
+# Google OAuth credentials (preferred: no browser flow)
+GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID", "") or os.getenv("CLIENT_ID", "")).strip()
+GOOGLE_CLIENT_SECRET = (os.getenv("GOOGLE_CLIENT_SECRET", "") or os.getenv("CLIENT_SECRET", "")).strip()
+GOOGLE_REFRESH_TOKEN = (os.getenv("GOOGLE_REFRESH_TOKEN", "") or os.getenv("REFRESH_TOKEN", "")).strip()
 
 # --- Optional settings ---
 # Google Custom Search (used only if BOTH are present)
@@ -143,7 +149,16 @@ def validate_required_settings(*, require_pixabay: bool = True, require_blog: bo
         # We warn in code paths instead of hard-failing.
         pass
     if require_blog and not BLOG_ID:
-        missing.append("BLOG_ID")
+        missing.append("BLOG_ID (or BLOGGER_BLOG_ID)")
+    if require_blog:
+        oauth_from_env = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET and GOOGLE_REFRESH_TOKEN)
+        oauth_from_files = TOKEN_FILE.exists() or CLIENT_SECRET_FILE.exists()
+        if not oauth_from_env and not oauth_from_files:
+            missing.append(
+                "Google OAuth credentials: either GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + "
+                "GOOGLE_REFRESH_TOKEN (or CLIENT_ID/CLIENT_SECRET/REFRESH_TOKEN), "
+                "or client_secret.json/token.json"
+            )
 
     if missing:
         raise ValueError(
