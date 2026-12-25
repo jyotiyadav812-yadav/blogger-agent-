@@ -10,6 +10,9 @@ on:
     # 19:00 IST = 13:30 UTC
     - cron: "30 7 * * *"
     - cron: "30 13 * * *"
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
