@@ -1,15 +1,20 @@
 name: Daily Blogger Agent
 
-# Scheduled to publish 2 posts daily (IST 1:00 PM and 7:00 PM).
+# Scheduled for 25-27 Dec 2026 only:
+# - 25 Dec: 1:00 PM IST and 7:00 PM IST
+# - 26 Dec: 9:00 AM IST and 7:00 PM IST
+# - 27 Dec: 9:00 AM IST and 7:00 PM IST
 # You can also run it manually anytime with "Run workflow".
 
 on:
   schedule:
     # GitHub Actions cron uses UTC.
+    # 09:00 IST = 03:30 UTC
     # 13:00 IST = 07:30 UTC
     # 19:00 IST = 13:30 UTC
-    - cron: "30 7 * * *"
-    - cron: "30 13 * * *"
+    - cron: "30 3 26-27 12 *"
+    - cron: "30 7 25 12 *"
+    - cron: "30 13 25-27 12 *"
   workflow_dispatch:
 
 jobs:
