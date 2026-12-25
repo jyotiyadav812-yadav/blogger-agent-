@@ -1,5 +1,5 @@
 {
-  "total_published": 1,
+  "total_published": 2,
   "history": [
     {
       "post_number": 1,
@@ -9,6 +9,15 @@
       "status": "LIVE",
       "included_portfolio_link": true,
       "published_at": "2026-12-25T06:01:05.914407"
+    },
+    {
+      "post_number": 2,
+      "title": "No Villain Greater Than Circumstances: Akhilesh Yadav ki Baat se Career Tips Tak",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/no-villain-greater-than-circumstances.html",
+      "id": "7558418104138653338",
+      "status": "LIVE",
+      "included_portfolio_link": false,
+      "published_at": "2026-12-25T14:57:42.225165"
     }
   ]
 }
