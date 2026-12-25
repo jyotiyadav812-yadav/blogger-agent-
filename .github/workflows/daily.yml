@@ -57,6 +57,20 @@ jobs:
           PORTFOLIO_LINK_TEXT=Mera Portfolio Dekho
           EOF
 
+      - name: Check OAuth secret formats
+        run: |
+          python - <<'PY'
+          import hashlib
+          from dotenv import dotenv_values
+          v = dotenv_values('.env')
+          cs = (v.get('CLIENT_SECRET') or '').strip()
+          rt = (v.get('REFRESH_TOKEN') or '').strip()
+          print('secret_gocspx_prefix:', cs.startswith('GOCSPX-'), 'secret_len:', len(cs), 'secret_sha256_12:', hashlib.sha256(cs.encode()).hexdigest()[:12])
+          print('refresh_1slash_prefix:', rt.startswith('1//'), 'refresh_len:', len(rt))
+          print('google_client_secret_set:', bool((v.get('GOOGLE_CLIENT_SECRET') or '').strip()))
+          print('google_refresh_token_set:', bool((v.get('GOOGLE_REFRESH_TOKEN') or '').strip()))
+          PY
+
       # Save OAuth files from secrets (recommended for GitHub Actions)
       # Create these secrets by pasting the full JSON contents of the files.
       - name: Restore Blogger OAuth files
