@@ -1,5 +1,5 @@
 {
-  "total_published": 2,
+  "total_published": 3,
   "history": [
     {
       "post_number": 1,
@@ -18,6 +18,15 @@
       "status": "LIVE",
       "included_portfolio_link": false,
       "published_at": "2026-12-25T14:57:42.225165"
+    },
+    {
+      "post_number": 3,
+      "title": "Naga Chaitanya: AI Se Bhara Career Path Ka Naya Trend",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/naga-chaitanya-ai-se-bhara-career-path.html",
+      "id": "1721372917408763201",
+      "status": "LIVE",
+      "included_portfolio_link": true,
+      "published_at": "2026-12-25T19:25:45.386606"
     }
   ]
 }
