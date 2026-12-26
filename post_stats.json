@@ -1,5 +1,5 @@
 {
-  "total_published": 3,
+  "total_published": 4,
   "history": [
     {
       "post_number": 1,
@@ -27,6 +27,15 @@
       "status": "LIVE",
       "included_portfolio_link": true,
       "published_at": "2026-12-25T19:25:45.386606"
+    },
+    {
+      "post_number": 4,
+      "title": "Jammu & Kashmir Avalanche Alert: Tech Se Kaise Bachein, Students Ko Kaunse Career Options?",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/jammu-kashmir-avalanche-alert-tech-se.html",
+      "id": "6785882697380368398",
+      "status": "LIVE",
+      "included_portfolio_link": false,
+      "published_at": "2026-12-26T10:32:05.788708"
     }
   ]
 }
