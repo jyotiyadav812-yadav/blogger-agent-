@@ -1,5 +1,5 @@
 {
-  "total_published": 5,
+  "total_published": 6,
   "history": [
     {
       "post_number": 1,
@@ -45,6 +45,15 @@
       "status": "LIVE",
       "included_portfolio_link": true,
       "published_at": "2026-12-26T18:17:05.608506"
+    },
+    {
+      "post_number": 6,
+      "title": "Jonny Bairstow se Sikho: AI Tools aur Career Hacks for Indian Students",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/jonny-bairstow-se-sikho-ai-tools-aur.html",
+      "id": "4504206159124594630",
+      "status": "LIVE",
+      "included_portfolio_link": false,
+      "published_at": "2026-12-27T10:40:09.317011"
     }
   ]
 }
