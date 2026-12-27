@@ -1,5 +1,5 @@
 {
-  "total_published": 6,
+  "total_published": 7,
   "history": [
     {
       "post_number": 1,
@@ -54,6 +54,15 @@
       "status": "LIVE",
       "included_portfolio_link": false,
       "published_at": "2026-12-27T10:40:09.317011"
+    },
+    {
+      "post_number": 7,
+      "title": "Hezbollah ke top commander Bilal Abu Issa par Israeli airstrike: AI tools ne kaise kiya reveal?",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/hezbollah-ke-top-commander-bilal-abu.html",
+      "id": "5553043922831377518",
+      "status": "LIVE",
+      "included_portfolio_link": true,
+      "published_at": "2026-12-27T18:33:33.370473"
     }
   ]
 }
