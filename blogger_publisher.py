@@ -145,7 +145,7 @@ def list_posts(
     *,
     blog_id: str = "",
     max_results: int = 50,
-    status: str = "live",
+    status: str = "LIVE",
     fetch_bodies: bool = True,
 ) -> List[Dict[str, Any]]:
     """List Blogger posts (newest first by default) using the Blogger API."""
@@ -160,7 +160,7 @@ def list_posts(
                 "blogId": bid,
                 "maxResults": min(remaining, 50),
                 "fetchBodies": fetch_bodies,
-                "status": status,
+                "status": (status or "LIVE").upper(),
             }
             if page_token:
                 params["pageToken"] = page_token
