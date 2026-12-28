@@ -8,6 +8,8 @@ on:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -70,5 +72,28 @@ jobs:
                   print(f"  STATUS={status} DOMAIN={urlparse(url).netloc} CTYPE={ctype} URL={url}")
           PY
 
-      - name: Dry-run fix_old_posts
-        run: python fix_old_posts.py --dry-run
+      - name: Fix old posts
+        run: python fix_old_posts.py
+
+      - name: Verify post images after fix
+        run: |
+          python - <<'PY'
+          import requests
+          from urllib.parse import urlparse
+          from blogger_publisher import list_posts
+          from fix_old_posts import extract_image_urls
+
+          posts = list_posts(max_results=50)
+          broken_total = 0
+          for post in posts:
+              urls = extract_image_urls(post.get('content', '') or '')
+              for url in urls:
+                  try:
+                      status = requests.head(url, timeout=20, allow_redirects=True).status_code
+                  except Exception as e:
+                      status = f"ERR:{e}"
+                  if status != 200:
+                      broken_total += 1
+                  print(f"AFTER post_id={post.get('id')} STATUS={status} DOMAIN={urlparse(url).netloc} URL={url}")
+          print(f"AFTER_BROKEN_TOTAL={broken_total}")
+          PY

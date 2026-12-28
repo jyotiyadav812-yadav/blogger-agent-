@@ -17,7 +17,7 @@ import html
 import logging
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
@@ -91,12 +91,22 @@ def build_keyword(title: str, labels: List[str]) -> str:
 
 
 def get_post_date_str(post: Dict[str, Any]) -> str:
+    """Use the post's published date converted to IST for date-slug.jpg."""
+    ist = timezone(timedelta(hours=5, minutes=30))
     for key in ("published", "updated"):
-        value = str(post.get(key) or "")
-        match = re.match(r"(\d{4})-(\d{2})-(\d{2})", value)
-        if match:
-            return "".join(match.groups())
-    return datetime.now().strftime("%Y%m%d")
+        value = str(post.get(key) or "").strip()
+        if not value:
+            continue
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                dt = dt.astimezone(ist)
+            return dt.strftime("%Y%m%d")
+        except ValueError:
+            match = re.match(r"(\d{4})-(\d{2})-(\d{2})", value)
+            if match:
+                return "".join(match.groups())
+    return datetime.now(ist).strftime("%Y%m%d")
 
 
 def _replace_image_block(content: str, old_url: str, new_block: str) -> Optional[str]:
