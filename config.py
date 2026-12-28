@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
+IMAGES_DIR = BASE_DIR / "images"
 USED_TOPICS_FILE = BASE_DIR / "used_topics.json"
 TOKEN_FILE = BASE_DIR / "token.json"
 CLIENT_SECRET_FILE = BASE_DIR / "client_secret.json"
@@ -27,6 +28,7 @@ load_dotenv(BASE_DIR / ".env")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "").strip()
+UNSPLASH_ACCESS_KEY = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
 # Support both names
 BLOG_ID = (os.getenv("BLOG_ID", "") or os.getenv("BLOGGER_BLOG_ID", "")).strip()
 
@@ -132,6 +134,7 @@ POST_STATS_FILE = BASE_DIR / "post_stats.json"
 def ensure_directories() -> None:
     """Create folders that the app expects to exist."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def validate_required_settings(*, require_pixabay: bool = True, require_blog: bool = True) -> None:

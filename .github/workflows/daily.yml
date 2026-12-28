@@ -43,6 +43,7 @@ jobs:
           GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL=${{ secrets.GROQ_MODEL }}
           PIXABAY_API_KEY=${{ secrets.PIXABAY_API_KEY }}
+          UNSPLASH_ACCESS_KEY=${{ secrets.UNSPLASH_ACCESS_KEY }}
           BLOG_ID=${{ secrets.BLOG_ID }}
           BLOGGER_BLOG_ID=${{ secrets.BLOGGER_BLOG_ID }}
           NICHE=AI tools, technology news, and student career tips for an Indian audience

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -130,6 +130,90 @@ def _load_credentials() -> Credentials:
 def _get_blogger_service(creds: Credentials):
     """Build Blogger API v3 service client."""
     return build("blogger", "v3", credentials=creds, cache_discovery=False)
+
+
+def _get_service_and_blog_id(blog_id: str = "") -> Tuple[Any, str]:
+    """Return an authenticated Blogger service and validated blog id."""
+    blog_id = (blog_id or config.BLOG_ID).strip()
+    if not blog_id:
+        raise BloggerPublisherError("BLOG_ID (or BLOGGER_BLOG_ID) is missing in .env")
+    creds = _load_credentials()
+    return _get_blogger_service(creds), blog_id
+
+
+def list_posts(
+    *,
+    blog_id: str = "",
+    max_results: int = 50,
+    status: str = "live",
+    fetch_bodies: bool = True,
+) -> List[Dict[str, Any]]:
+    """List Blogger posts (newest first by default) using the Blogger API."""
+    try:
+        service, bid = _get_service_and_blog_id(blog_id)
+        posts: List[Dict[str, Any]] = []
+        page_token: Optional[str] = None
+
+        while len(posts) < max_results:
+            remaining = max_results - len(posts)
+            params: Dict[str, Any] = {
+                "blogId": bid,
+                "maxResults": min(remaining, 50),
+                "fetchBodies": fetch_bodies,
+                "status": status,
+            }
+            if page_token:
+                params["pageToken"] = page_token
+
+            response = service.posts().list(**params).execute()
+            items = response.get("items", []) or []
+            posts.extend(items)
+            page_token = response.get("nextPageToken")
+            if not page_token or not items:
+                break
+
+        return posts[:max_results]
+    except HttpError as e:
+        message = getattr(e, "error_details", None) or str(e)
+        raise BloggerPublisherError(f"Blogger API error while listing posts: {message}") from e
+    except Exception as e:
+        if isinstance(e, BloggerPublisherError):
+            raise
+        raise BloggerPublisherError(f"Unexpected error while listing posts: {e}") from e
+
+
+def update_post_content(
+    post_id: str,
+    content_html: str,
+    *,
+    blog_id: str = "",
+) -> Dict[str, str]:
+    """Patch only the content of an existing Blogger post."""
+    if not post_id.strip():
+        raise BloggerPublisherError("Post id is empty")
+    if not content_html.strip():
+        raise BloggerPublisherError("Post content is empty")
+
+    try:
+        service, bid = _get_service_and_blog_id(blog_id)
+        result = service.posts().patch(
+            blogId=bid,
+            postId=post_id,
+            body={"content": content_html},
+        ).execute()
+        logger.info("Blogger post updated: id=%s url=%s", post_id, result.get("url", ""))
+        return {
+            "id": str(result.get("id", post_id)),
+            "url": str(result.get("url", "")),
+            "status": str(result.get("status", "")),
+        }
+    except HttpError as e:
+        message = getattr(e, "error_details", None) or str(e)
+        raise BloggerPublisherError(f"Blogger API error while updating post {post_id}: {message}") from e
+    except Exception as e:
+        if isinstance(e, BloggerPublisherError):
+            raise
+        raise BloggerPublisherError(f"Unexpected error while updating post {post_id}: {e}") from e
 
 
 def publish_post(

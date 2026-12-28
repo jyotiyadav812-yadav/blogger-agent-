@@ -18,12 +18,12 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional, Tuple
 
 import config
 from blog_writer import BlogWriterError, generate_blog_post
 from blogger_publisher import BloggerPublisherError, publish_post
-from image_fetcher import get_image_html
+from image_fetcher import build_image_html, prepare_image
 from topic_finder import get_trending_topic, save_used_topic
 
 
@@ -62,7 +62,12 @@ def slugify(text: str, max_len: int = 60) -> str:
     return (text[:max_len] or "post").rstrip("-")
 
 
-def save_output_files(post: Dict[str, Any], topic: Dict[str, str], final_html: str) -> Path:
+def save_output_files(
+    post: Dict[str, Any],
+    topic: Dict[str, str],
+    final_html: str,
+    image_info: Optional[Dict[str, str]] = None,
+) -> Path:
     """Save generated HTML and metadata to output/ folder."""
     config.ensure_directories()
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -95,6 +100,9 @@ def save_output_files(post: Dict[str, Any], topic: Dict[str, str], final_html: s
         "topic": topic,
         "generated_at": datetime.now().isoformat(),
         "html_file": html_path.name,
+        "image_url": (image_info or {}).get("image_url"),
+        "image_source": (image_info or {}).get("source"),
+        "image_head_status": (image_info or {}).get("head_status"),
     }
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -147,14 +155,27 @@ def build_portfolio_html() -> str:
     )
 
 
-def build_final_html(post: Dict[str, Any], *, include_portfolio_link: bool = False) -> str:
-    """Fetch image (optional) and build final HTML body for Blogger."""
+def build_final_html(
+    post: Dict[str, Any],
+    *,
+    include_portfolio_link: bool = False,
+    slug: str = "",
+    extra_commit_files: Optional[List[str]] = None,
+) -> Tuple[str, Optional[Dict[str, str]]]:
+    """Download/publish image (optional) and build final HTML body for Blogger."""
     keyword = post.get("image_keyword") or post.get("title") or "technology India"
     alt_text = post.get("title") or "Blog image"
 
+    image_info: Optional[Dict[str, str]] = None
     image_html = ""
     try:
-        image_html = get_image_html(keyword=keyword, alt_text=alt_text)
+        image_info = prepare_image(
+            keyword=keyword,
+            slug=slug or keyword,
+            extra_commit_files=extra_commit_files,
+        )
+        if image_info:
+            image_html = build_image_html(image_info, alt_text=alt_text)
     except Exception as e:
         # Image is optional; do not fail the whole run.
         logging.getLogger(__name__).warning("Image fetch step failed (%s). Continuing without image.", e)
@@ -164,8 +185,8 @@ def build_final_html(post: Dict[str, Any], *, include_portfolio_link: bool = Fal
         body_html += build_portfolio_html()
 
     if image_html:
-        return image_html + "\n" + body_html
-    return body_html
+        return image_html + "\n" + body_html, image_info
+    return body_html, image_info
 
 
 def run(*, dry_run: bool = False, draft: bool = False) -> int:
@@ -206,15 +227,31 @@ def run(*, dry_run: bool = False, draft: bool = False) -> int:
         config.PORTFOLIO_LINK_RULE,
     )
 
-    final_html = build_final_html(post, include_portfolio_link=include_portfolio_link)
-    html_path = save_output_files(post, topic, final_html)
+    # Save topic before image commit so images/<file> + used_topics.json are
+    # committed and pushed together before publishing.
+    save_used_topic(topic_obj)
+    logger.info("Saved topic to used topics history.")
+
+    final_html, image_info = build_final_html(
+        post,
+        include_portfolio_link=include_portfolio_link,
+        slug=slugify(post.get("title", "blog-post"), max_len=50),
+        extra_commit_files=["used_topics.json"],
+    )
+    html_path = save_output_files(post, topic, final_html, image_info=image_info)
     logger.info("Saved HTML preview: %s", html_path)
+    if image_info:
+        logger.info(
+            "Final image URL: %s (HEAD %s)",
+            image_info.get("image_url"),
+            image_info.get("head_status"),
+        )
+    else:
+        logger.warning("No image attached to this post.")
 
     # 4) Publish (unless dry-run)
     if dry_run:
         logger.info("Dry run enabled: skipping Blogger publish.")
-        # Save topic after a successful dry-run so you don't keep generating the same topic.
-        save_used_topic(topic_obj)
         logger.info("DONE (dry-run). Open the saved HTML file to preview your post.")
         logger.info("Output file: %s", html_path)
     else:
@@ -226,9 +263,6 @@ def run(*, dry_run: bool = False, draft: bool = False) -> int:
             draft=draft,
             blog_id=config.BLOG_ID,
         )
-        # Save topic only after a successful publish/draft publish
-        save_used_topic(topic_obj)
-
         # Update publish counter (used for portfolio-link rotation: 1st yes, 2nd no, etc.)
         stats["total_published"] = int(stats.get("total_published", 0)) + 1
         history = stats.get("history", [])
