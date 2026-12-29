@@ -1,5 +1,5 @@
 {
-  "total_published": 7,
+  "total_published": 8,
   "history": [
     {
       "post_number": 1,
@@ -63,6 +63,15 @@
       "status": "LIVE",
       "included_portfolio_link": true,
       "published_at": "2026-12-27T18:33:33.370473"
+    },
+    {
+      "post_number": 8,
+      "title": "Truck Driver Encounter Case: Calcutta HC ne kiya Stay, Fresh Post Mortem ki Sunwai Ka Wait",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/truck-driver-encounter-case-calcutta-hc.html",
+      "id": "9147798233051435808",
+      "status": "LIVE",
+      "included_portfolio_link": false,
+      "published_at": "2026-12-29T11:25:50.514492"
     }
   ]
 }
