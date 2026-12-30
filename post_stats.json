@@ -1,5 +1,5 @@
 {
-  "total_published": 8,
+  "total_published": 9,
   "history": [
     {
       "post_number": 1,
@@ -72,6 +72,15 @@
       "status": "LIVE",
       "included_portfolio_link": false,
       "published_at": "2026-12-29T11:25:50.514492"
+    },
+    {
+      "post_number": 9,
+      "title": "JNU Hostel Murder Shock: Students ke Liye Safety Tips & Tech Ka Use",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/jnu-hostel-murder-shock-students-ke.html",
+      "id": "8014042229905074869",
+      "status": "LIVE",
+      "included_portfolio_link": true,
+      "published_at": "2026-12-30T11:00:22.602497"
     }
   ]
 }
