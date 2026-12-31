@@ -1,5 +1,5 @@
 {
-  "total_published": 9,
+  "total_published": 10,
   "history": [
     {
       "post_number": 1,
@@ -81,6 +81,15 @@
       "status": "LIVE",
       "included_portfolio_link": true,
       "published_at": "2026-12-30T11:00:22.602497"
+    },
+    {
+      "post_number": 10,
+      "title": "JNU Hostel Murder: Roommate Ki Confession aur Student Safety Par Soch",
+      "url": "https://jyotiyadavdigital.blogspot.com/2026/12/jnu-hostel-murder-roommate-ki.html",
+      "id": "1745504532062027604",
+      "status": "LIVE",
+      "included_portfolio_link": false,
+      "published_at": "2026-12-31T11:22:37.223089"
     }
   ]
 }
